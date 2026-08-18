@@ -87,7 +87,7 @@ npm run build:server     # dist/server 에 CommonJS 산출
 node dist/server/server/start.js
 ```
 
-Docker 와 nginx 를 쓰는 배포 절차는 [DEPLOYMENT.md](./DEPLOYMENT.md) 에 있습니다.
+배포 절차는 [DEPLOYMENT.md](./DEPLOYMENT.md) 에 있습니다.
 정적 자산은 프로덕션에서 nginx 가 서빙하고 게이트웨이는 WebSocket 만 맡습니다.
 
 ## 테스트
