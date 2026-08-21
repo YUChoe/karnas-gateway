@@ -162,14 +162,27 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
+`/play/` 위치에는 `^~` 를 붙이십시오. 그것이 없으면 위쪽 정적 자산 정규식
+(`~* \.(css|js|...)$`)이 `/play/index.worker.js` 를 먼저 잡고, 그 응답에는 격리
+헤더가 붙지 않습니다. 워커 스크립트는 자기 응답에 COEP 가 있어야 로드되므로
+Firefox 가 `NS_ERROR_BLOCKED_BY_POLICY` 로 막고 화면이 로딩에서 멈춥니다. 문서와
+`index.js` 는 헤더 없이도 받아지므로 네트워크 탭에서 워커만 붉게 뜹니다. nginx 는
+접두사 위치에 `^~` 가 있을 때만 정규식 검사를 건너뜁니다.
+
 `wasm` 형식도 함께 확인하십시오. nginx 의 `mime.types` 에 그 항목이 들어간 것은
 1.21.4 부터입니다. 그 이전 버전은 `application/octet-stream` 으로 내보내고,
 브라우저의 `instantiateStreaming` 이 거부합니다. 이 저장소의 `nginx.conf` 는
 정규식 위치에서 `default_type` 으로 지정합니다.
 
 ```bash
-curl -sI https://<도메인>/play/index.wasm | grep -i "content-type\|cross-origin"
+for f in / index.js index.worker.js index.wasm; do
+  echo "--- $f"
+  curl -sI "https://<도메인>/play/$f" | grep -iE "^HTTP|content-type|cross-origin"
+done
 ```
+
+넷 모두에 `Cross-Origin-Embedder-Policy: require-corp` 가 나와야 합니다. 브라우저
+캐시를 의심하기 전에 이것으로 서버 쪽을 갈라내십시오.
 
 wasm 이 35MB 입니다. gzip 을 켜면 전송량이 크게 줍니다. `gzip_types` 에
 `application/wasm` 을 넣어 두었습니다.
