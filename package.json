@@ -1,7 +1,7 @@
 {
   "name": "karnas-gateway",
   "version": "1.0.0",
-  "description": "WebSocket gateway and landing site for The Chronicles of Karnas: Divided Dominion",
+  "description": "WebSocket gateway for The Chronicles of Karnas: Divided Dominion",
   "type": "module",
   "scripts": {
     "dev:server": "bash -c './node_modules/.bin/tsx watch src/server/start.ts'",

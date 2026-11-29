@@ -1,7 +1,4 @@
-import path from 'path';
 import { startServer } from './gateway.js';
-import { logger } from './logger.js';
-import { StaticFiles } from './landing/static.js';
 
 /** 기본 최대 동시 연결 수. 이전에는 코드에 박혀 있었다. */
 const DEFAULT_MAX_CONNECTIONS = 200;
@@ -30,18 +27,6 @@ const connectionTimeout = intFromEnv(
   DEFAULT_CONNECTION_TIMEOUT
 );
 
-// 정적 자산은 프로덕션에서 nginx 가 서빙한다. 게이트웨이의 서빙은 개발용이다
-const serveStatic = process.env.LANDING_SERVE_STATIC === '1';
-const staticRoot =
-  process.env.LANDING_STATIC_ROOT ??
-  path.resolve(process.cwd(), 'src/server/public');
-
-const landing = serveStatic ? new StaticFiles({ staticRoot }) : undefined;
-
-if (serveStatic) {
-  logger.info('Serving landing assets from gateway', { staticRoot });
-}
-
 // 게이트웨이는 상태를 갖지 않는다. 데이터베이스에 접근하지 않으며 인증과 계정
 // 생성은 MUD 서버가 담당한다. 웹 어드민은 어드민 채널(TCP 4001)로 이전했다.
 startServer({
@@ -50,6 +35,5 @@ startServer({
   telnetPort,
   adminPort,
   maxConnections,
-  connectionTimeout,
-  landing
+  connectionTimeout
 });
