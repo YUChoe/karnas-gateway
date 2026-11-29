@@ -1,9 +1,9 @@
 # Karnas Chronicles: Divided Dominion — 게이트웨이
 
-MUD 서버(`Echoes-of-the-Fallen-Age`)와 게임 클라이언트 사이의 WebSocket
+MUD 서버(`karnas-server`)와 게임 클라이언트 사이의 WebSocket
 게이트웨이입니다.
 
-Godot 클라이언트는 별도 저장소입니다. `KarnasChronicles-DividedDominio-client`
+Godot 클라이언트는 별도 저장소입니다. `karnas-client`
 입니다. 두 저장소는 서버 저장소의 `docs/protocol/` 을 공통 기준으로 삼습니다.
 
 랜딩 사이트와 사이트 전체의 nginx 설정은 `karnas-website` 저장소로
