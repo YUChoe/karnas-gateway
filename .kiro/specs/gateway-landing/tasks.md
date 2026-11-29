@@ -250,3 +250,18 @@ flowchart TD
 - 웹 어드민 제거로 게이트웨이가 MUD 데이터베이스에 접근하지 않게 된다. `better-sqlite3` 의존성과 `data` 볼륨이 함께 사라진다.
 - 랜딩은 빌드 도구를 쓰지 않는다. 요구사항 규모가 번들러를 정당화하지 않는다.
 - 서비스 토큰이 유출되면 임의 계정 생성이 가능하다. 환경변수로만 주입하고 MUD 서버의 4001 포트를 외부에 노출하지 않는다.
+
+
+## 랜딩 이관 (2026-10-29)
+
+랜딩 사이트를 `karnas-website` 저장소로 분리했다. 이 스펙의 랜딩 관련 요구사항
+(Requirement 5, 7.5, 7.6 의 랜딩 부분)과 그 작업은 이후 그 저장소가 다룬다.
+게이트웨이 관련 요구사항은 여기 그대로 유효하다.
+
+- 옮긴 것: `src/server/public/` 네 파일 → `karnas-website/public/`, `nginx.conf`
+  (커밋하지 않았던 COOP/COEP 제거 포함), 배포 문서의 nginx·클라이언트·웹 클라이언트 절.
+- 지운 것: `src/server/public/`, `src/server/landing/static.ts`, `nginx.conf`,
+  `GatewayOptions.landing`, `HttpHandler`, `LANDING_SERVE_STATIC`, `LANDING_STATIC_ROOT`.
+- 게이트웨이의 일반 HTTP 요청은 모두 404 다.
+- 이력은 옮기지 않았다. 기준 커밋은 `8becafa` 다.
+- 로컬 미리보기는 `python -m http.server 8080 -d public` 으로 한다.

@@ -1,17 +1,19 @@
-# Karnas Chronicles: Divided Dominion — 게이트웨이와 랜딩
+# Karnas Chronicles: Divided Dominion — 게이트웨이
 
 MUD 서버(`Echoes-of-the-Fallen-Age`)와 게임 클라이언트 사이의 WebSocket
-게이트웨이, 그리고 게임을 소개하는 랜딩 사이트입니다.
+게이트웨이입니다.
 
 Godot 클라이언트는 별도 저장소입니다. `KarnasChronicles-DividedDominio-client`
 입니다. 두 저장소는 서버 저장소의 `docs/protocol/` 을 공통 기준으로 삼습니다.
+
+랜딩 사이트와 사이트 전체의 nginx 설정은 `karnas-website` 저장소로
+분리했습니다. 이 저장소의 커밋 `8becafa` 시점 내용입니다.
 
 ## 구성 요소
 
 | 구성 요소 | 위치 | 역할 |
 |---|---|---|
 | 게이트웨이 | [src/server/](./src/server/) | WebSocket ↔ TCP 중계. 두 채널을 경로로 가른다 |
-| 랜딩 | [src/server/public/](./src/server/public/), [src/server/landing/](./src/server/landing/) | 게임 소개와 내려받기 안내 |
 
 게이트웨이는 상태를 갖지 않습니다. 데이터베이스에 접근하지 않고 메시지 내용을
 해석하지 않습니다. 인증은 MUD 서버가 합니다.
@@ -36,8 +38,7 @@ Godot 클라이언트는 별도 저장소입니다. `KarnasChronicles-DividedDom
 찾은 뒤에만 UTF-8 로 디코딩합니다. 멀티바이트 문자가 청크 경계에서 갈라져도
 손상되지 않습니다.
 
-계약 문서는 서버 저장소의 `docs/protocol/` 입니다. 세 저장소가 그 문서를
-기준으로 삼습니다.
+계약 문서는 서버 저장소의 `docs/protocol/` 입니다.
 
 ## 요구 사항
 
@@ -53,16 +54,7 @@ npm install
 npm run dev:server
 ```
 
-랜딩을 브라우저에서 보려면 정적 서빙을 켭니다. 프로덕션에서는 nginx 가 맡으므로
-개발에서만 켭니다.
-
-```bash
-LANDING_SERVE_STATIC=1 npm run dev:server
-# http://localhost:3000
-```
-
-랜딩에는 계정 생성이 없습니다. 소개와 내려받기 안내만 있습니다. 계정 생성은
-Godot 클라이언트가 게임 채널의 `register` 로 직접 합니다.
+WebSocket 업그레이드가 아닌 HTTP 요청은 모두 404 입니다.
 
 ## 환경 변수
 
@@ -74,8 +66,6 @@ Godot 클라이언트가 게임 채널의 `register` 로 직접 합니다.
 | `ADMIN_PORT` | `4001` | 어드민 채널 포트 |
 | `MAX_CONNECTIONS` | `200` | 최대 동시 연결 |
 | `CONNECTION_TIMEOUT` | `300000` | 프레임이 오가지 않은 연결을 닫는 기준 (밀리초) |
-| `LANDING_SERVE_STATIC` | `0` | `1` 이면 게이트웨이가 정적 자산을 서빙한다 (개발용) |
-| `LANDING_STATIC_ROOT` | `src/server/public` | 정적 자산 경로 |
 | `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug` |
 
 `.env.example` 을 `.env` 로 복사해 씁니다.
@@ -88,18 +78,17 @@ node dist/server/server/start.js
 ```
 
 배포 절차는 [DEPLOYMENT.md](./DEPLOYMENT.md) 에 있습니다.
-정적 자산은 프로덕션에서 nginx 가 서빙하고 게이트웨이는 WebSocket 만 맡습니다.
+nginx 설정은 `karnas-website` 저장소가 가집니다. 게이트웨이는 WebSocket 만
+맡습니다.
 
 ## 테스트
 
 ```bash
-npm test              # 게이트웨이와 랜딩 단위 테스트
+npm test              # 게이트웨이 단위·속성 테스트
 npm run test:e2e      # 게이트웨이 전체 사슬
 npm run test:load     # 동시 연결 특성
 npm run type-check    # 타입 검사 (테스트 포함)
 ```
-
-랜딩의 브라우저 스크립트는 순수 JavaScript 이며 타입 검사 대상이 아닙니다.
 
 ## 프로젝트 구조
 
@@ -112,13 +101,10 @@ npm run type-check    # 타입 검사 (테스트 포함)
 │   │   ├── line-framer.ts      개행 경계 복원
 │   │   ├── connection-pool.ts  연결 풀과 유휴 정리
 │   │   ├── logger.ts           winston 설정
-│   │   ├── landing/            랜딩 정적 서빙 (개발용)
-│   │   ├── public/             랜딩 정적 자산
-│   │   └── __tests__/          게이트웨이·랜딩 테스트
+│   │   └── __tests__/          게이트웨이 테스트
 │   ├── shared/types.ts         게이트웨이 제어 메시지 타입
 │   └── __tests__/              e2e·부하 테스트
-├── scripts/                    빌드 후처리와 배포 스크립트
-├── nginx.conf                  랜딩 서빙과 프록시
+├── scripts/                    빌드 후처리
 └── .kiro/specs/                스펙과 설계
 ```
 
@@ -153,7 +139,6 @@ tail -f logs/error.log
 - Node.js, TypeScript, `ws`
 - Vitest, fast-check (속성 기반 테스트)
 - winston
-- 랜딩: 빌드 도구 없는 HTML, CSS, 바닐라 JavaScript
 
 ## 라이선스
 
