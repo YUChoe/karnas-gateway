@@ -104,8 +104,7 @@ npm run type-check    # 타입 검사 (테스트 포함)
 │   │   └── __tests__/          게이트웨이 테스트
 │   ├── shared/types.ts         게이트웨이 제어 메시지 타입
 │   └── __tests__/              e2e·부하 테스트
-├── scripts/                    빌드 후처리
-└── .kiro/specs/                스펙과 설계
+└── scripts/                    빌드 후처리
 ```
 
 ## 문제 해결
@@ -139,6 +138,13 @@ tail -f logs/error.log
 - Node.js, TypeScript, `ws`
 - Vitest, fast-check (속성 기반 테스트)
 - winston
+
+## 기획 문서
+
+게이트웨이 spec(요구사항, 설계, 작업 목록)은 기획 위키 저장소에 있습니다.
+
+- 위키: https://github.com/YUChoe/karnas-codex (비공개)
+- 게이트웨이 spec: `pages/spec/gateway/<spec 이름>/`
 
 ## 라이선스
 
