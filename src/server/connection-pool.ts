@@ -6,10 +6,10 @@ import { LineFramer } from './line-framer';
 /**
  * 연결이 붙은 채널.
  *
- * 게임은 TCP 4000, 어드민은 TCP 4001 로 중계한다. 어드민 채널은 IAC 협상을
- * 하지 않으므로 필터를 적용하지 않는다.
+ * 게임 채널(TCP 4000) 하나다. 옛 어드민 채널(`/admin` → TCP 4001)은 웹 관리
+ * 화면으로 옮기고 지웠다(admin-console C14, item 99).
  */
-export type Channel = 'game' | 'admin';
+export type Channel = 'game';
 
 export interface ClientConnection {
   id: string;
