@@ -10,14 +10,10 @@ import { LineFramer, LineTooLongError } from './line-framer';
 /** 게임 채널 WebSocket 경로 */
 export const GAME_PATH = '/ws';
 
-/** 어드민 채널 WebSocket 경로 */
-export const ADMIN_PATH = '/admin';
-
 export interface GatewayOptions {
   port?: number;
   telnetHost?: string;
   telnetPort?: number;
-  adminPort?: number;
   maxConnections?: number;
   /** 이 시간 동안 프레임이 오가지 않은 연결을 닫는다 (밀리초). */
   connectionTimeout?: number;
@@ -29,14 +25,11 @@ const IDLE_SWEEP_INTERVAL = 30_000;
 export class GatewayServer {
   /** 게임 채널 WebSocket 서버 */
   private gameWss: WebSocketServer | null = null;
-  /** 어드민 채널 WebSocket 서버 */
-  private adminWss: WebSocketServer | null = null;
   private httpServer: http.Server | null = null;
   private connectionPool: ConnectionPool;
   private port: number;
   private telnetHost: string;
   private telnetPort: number;
-  private adminPort: number;
   private connectionTimeout: number;
   private idleSweeper: NodeJS.Timeout | null = null;
 
@@ -44,7 +37,6 @@ export class GatewayServer {
     this.port = options.port ?? 3000;
     this.telnetHost = options.telnetHost ?? 'localhost';
     this.telnetPort = options.telnetPort ?? 4000;
-    this.adminPort = options.adminPort ?? 4001;
     this.connectionTimeout = options.connectionTimeout ?? 300_000;
     this.connectionPool = new ConnectionPool(options.maxConnections ?? 200);
   }
@@ -52,39 +44,27 @@ export class GatewayServer {
   async start(): Promise<void> {
     return new Promise((resolve) => {
       // 일반 HTTP 요청은 모두 404 다. 랜딩은 karnas-website 로 분리했고 nginx 가
-      // 서빙한다. 웹 어드민은 MUD 서버의 어드민 채널로 이전했다
+      // 서빙한다. 관리는 웹 관리 화면(karnas.noizze.net/admin/)이 한다
       this.httpServer = http.createServer((_req, res) => {
         res.writeHead(404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Not found' }));
       });
 
-      // 채널마다 별도 WebSocket 서버를 둔다. 경로로 라우팅한다
+      // 게임 채널 WebSocket 서버. 업그레이드 경로로 라우팅한다
       this.gameWss = new WebSocketServer({ noServer: true });
-      this.adminWss = new WebSocketServer({ noServer: true });
 
       this.gameWss.on('connection', (ws: WebSocket, req) => {
         this.handleConnection(ws, req, 'game');
       });
 
-      this.adminWss.on('connection', (ws: WebSocket, req) => {
-        this.handleConnection(ws, req, 'admin');
+      this.gameWss.on('error', (error) => {
+        logger.error('WebSocket server error', { error: error.message });
       });
-
-      for (const wss of [this.gameWss, this.adminWss]) {
-        wss.on('error', (error) => {
-          logger.error('WebSocket server error', { error: error.message });
-        });
-      }
 
       // 업그레이드 경로를 검증한다. 정의되지 않은 경로는 거부한다
       this.httpServer.on('upgrade', (req, socket, head) => {
         const path = _requestPath(req.url);
-        const target =
-          path === GAME_PATH
-            ? this.gameWss
-            : path === ADMIN_PATH
-              ? this.adminWss
-              : null;
+        const target = path === GAME_PATH ? this.gameWss : null;
 
         if (target === null) {
           logger.warn('Upgrade rejected - unknown path', { path });
@@ -112,9 +92,7 @@ export class GatewayServer {
           port: this.port,
           telnetHost: this.telnetHost,
           gamePath: GAME_PATH,
-          gamePort: this.telnetPort,
-          adminPath: ADMIN_PATH,
-          adminPort: this.adminPort
+          gamePort: this.telnetPort
         });
         resolve();
       });
@@ -155,8 +133,7 @@ export class GatewayServer {
       });
     }
 
-    // 채널에 맞는 서버 포트로 연결한다
-    const upstreamPort = channel === 'admin' ? this.adminPort : this.telnetPort;
+    const upstreamPort = this.telnetPort;
     const telnetClient = new TelnetClient(this.telnetHost, upstreamPort);
 
     try {
@@ -296,10 +273,8 @@ export class GatewayServer {
       return;
     }
 
-    // IAC 협상 바이트는 라인 구조를 갖지 않으므로 프레이머 앞에서 제거한다.
-    // 어드민 채널은 협상을 하지 않으므로 필터를 거치지 않는다
-    const framed =
-      connection.channel === 'admin' ? data : this.filterTelnetCommands(data);
+    // IAC 협상 바이트는 라인 구조를 갖지 않으므로 프레이머 앞에서 제거한다
+    const framed = this.filterTelnetCommands(data);
 
     let lines: string[];
     try {
@@ -420,7 +395,6 @@ export class GatewayServer {
 
       // WebSocket 서버 종료
       this.gameWss?.close();
-      this.adminWss?.close();
 
       // HTTP 서버 종료
       if (this.httpServer) {

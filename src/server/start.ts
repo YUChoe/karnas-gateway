@@ -20,7 +20,6 @@ function intFromEnv(name: string, fallback: number): number {
 const port = intFromEnv('WS_PORT', 3000);
 const telnetHost = process.env.TELNET_HOST || 'localhost';
 const telnetPort = intFromEnv('TELNET_PORT', 4000);
-const adminPort = intFromEnv('ADMIN_PORT', 4001);
 const maxConnections = intFromEnv('MAX_CONNECTIONS', DEFAULT_MAX_CONNECTIONS);
 const connectionTimeout = intFromEnv(
   'CONNECTION_TIMEOUT',
@@ -28,12 +27,11 @@ const connectionTimeout = intFromEnv(
 );
 
 // 게이트웨이는 상태를 갖지 않는다. 데이터베이스에 접근하지 않으며 인증과 계정
-// 생성은 MUD 서버가 담당한다. 웹 어드민은 어드민 채널(TCP 4001)로 이전했다.
+// 생성은 MUD 서버가 담당한다. 관리는 웹 관리 화면이 하며 게이트웨이를 거치지 않는다.
 startServer({
   port,
   telnetHost,
   telnetPort,
-  adminPort,
   maxConnections,
   connectionTimeout
 });
